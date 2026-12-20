@@ -19,7 +19,7 @@ IMAGE_PATH = Path(os.getenv(
     "VLM_IMAGE",
     Path(__file__).resolve().parent.parent / "test2.jpg",
 ))
-IMAGE_SIZE = (320, 240)
+IMAGE_SIZE = (160, 120)
 ACTION_LABELS = ("FOLLOW_PATH", "PASS_LEFT", "PASS_RIGHT", "WAIT", "STOP")
 
 PROMPT = """You are a local navigation assistant.
