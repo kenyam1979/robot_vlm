@@ -131,13 +131,21 @@ def run_llama_cpp() -> None:
     ]
     mmproj = os.getenv("LLAMA_MMPROJ")
     if mmproj:
+        if not Path(mmproj).is_file():
+            raise SystemExit(
+                f"LLAMA_MMPROJ does not exist: {mmproj}\n"
+                "Download mmproj-SmolVLM-256M-Instruct-Q8_0.gguf first."
+            )
+        log(f"[4/7] mmproj: {mmproj}")
         command[1:1] = ["--mmproj", mmproj]
 
-    log(f"[1/6] Backend: llama.cpp ({binary})")
-    log(f"[2/6] Image: {IMAGE_PATH}")
-    log(f"[3/6] Model: {model_ref}")
-    log(f"[4/6] Command: {shlex.join(command)}")
-    log("[5/6] Starting llama.cpp. Model loading and inference output follows...")
+    log(f"[1/7] Backend: llama.cpp ({binary})")
+    log(f"[2/7] Image: {IMAGE_PATH}")
+    log(f"[3/7] Model: {model_ref}")
+    if not mmproj:
+        log("[4/7] mmproj: not configured")
+    log(f"[5/7] Command: {shlex.join(command)}")
+    log("[6/7] Starting llama.cpp. Model loading and inference output follows...")
     inference_start = time.perf_counter()
     process = subprocess.Popen(
         command,
@@ -158,7 +166,7 @@ def run_llama_cpp() -> None:
 
     elapsed = time.perf_counter() - inference_start
     answer = "\n".join(output_lines).strip()
-    log(f"[6/6] llama.cpp finished: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
+    log(f"[7/7] llama.cpp finished: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
     log(f"Raw output: {answer}")
     log(f"Action label: {extract_action(answer)}")
 
