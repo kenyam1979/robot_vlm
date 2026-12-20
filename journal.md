@@ -53,3 +53,31 @@ GPU推論（MX150、FP32）：約8.64秒
 - 同じ画像へ複数質問する場合、画像エンコード結果をキャッシュして再利用する。
 - `llama.cpp` のSmolVLM GGUF版（Q8_0）とCUDAバックエンドを比較する。
 - llama.cppを試す場合は、MX150向けにCompute Capability 6.1を指定してビルドする。
+
+## 2026-12-20
+
+### 実施内容
+
+- `test6.py`で`llama.cpp`バックエンドを使用する実験を継続。
+- `VLM_BACKEND=llama.cpp`の選択状態と実行チェックポイントを表示するようにした。
+- `llama-mtmd-cli`の未対応オプション`--no-display-prompt`を削除。
+- `SmolVLM-256M-Instruct-Q8_0.gguf`と、量子化版mmprojの
+  `mmproj-SmolVLM-256M-Instruct-Q8_0.gguf`を明示的に指定。
+- 画像サイズを`80x60`へ変更して検討した後、`160x120`へ戻した。
+
+### 測定結果
+
+量子化mmprojを使用したllama.cpp実行：
+
+- モデル: `SmolVLM-256M-Instruct-Q8_0.gguf`
+- mmproj: `mmproj-SmolVLM-256M-Instruct-Q8_0.gguf`
+- CPUスレッド数: 4
+- 実行時間: 16.53秒
+- 周波数: 0.0605 Hz
+- 結果: `PASS_RIGHT`
+
+画像エンコードは約2.9秒の処理を複数回実行し、合計約14.5秒を要した。生成処理よりも画像エンコードが支配的で、mmprojをQ8_0へ量子化しても体感速度はほぼ改善しなかった。また、画像を小さくしてもVLM内部で固定的な画像処理が行われるため、大幅な高速化は確認できなかった。
+
+### 結論
+
+量子化mmprojは正常に読み込まれたが、現在のCPU実行では目標の0.25 Hzには未到達。今後はmmproj量子化以外の画像エンコード削減方法、またはllama.cppのビジョン処理設定を検討する。
