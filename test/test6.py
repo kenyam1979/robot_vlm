@@ -7,6 +7,7 @@ llama.cpp GGUF backend when llama-cli is installed.
 from pathlib import Path
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import time
@@ -31,6 +32,10 @@ Return exactly one label and nothing else:
 FOLLOW_PATH, PASS_LEFT, PASS_RIGHT, WAIT, or STOP."""
 
 
+def log(message: str) -> None:
+    print(message, flush=True)
+
+
 def extract_action(text: str) -> str:
     normalized = text.upper().replace("-", "_")
     for label in ACTION_LABELS:
@@ -45,17 +50,19 @@ def run_transformers() -> None:
     torch.set_num_threads(4)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     dtype = torch.float32
-    print(f"Backend: transformers, device: {device}, dtype: {dtype}")
+    log(f"[1/5] Backend: transformers, device: {device}, dtype: {dtype}")
 
     load_start = time.perf_counter()
+    log("[2/5] Loading Transformers model...")
     processor = AutoProcessor.from_pretrained(MODEL_ID)
     model = AutoModelForImageTextToText.from_pretrained(
         MODEL_ID,
         dtype=dtype,
         low_cpu_mem_usage=True,
     ).to(device).eval()
-    print(f"Model load: {time.perf_counter() - load_start:.2f}s")
+    log(f"[2/5] Model loaded: {time.perf_counter() - load_start:.2f}s")
 
+    log("[3/5] Preparing image and prompt...")
     image = Image.open(IMAGE_PATH).convert("RGB").resize(
         IMAGE_SIZE,
         Image.Resampling.LANCZOS,
@@ -74,6 +81,7 @@ def run_transformers() -> None:
         for key, value in inputs.items()
     }
 
+    log("[4/5] Inference started...")
     inference_start = time.perf_counter()
     with torch.inference_mode():
         output = model.generate(
@@ -89,16 +97,16 @@ def run_transformers() -> None:
         skip_special_tokens=True,
     ).strip()
     elapsed = time.perf_counter() - inference_start
-    print(f"Inference: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
-    print(f"Raw output: {answer}")
-    print(f"Action label: {extract_action(answer)}")
+    log(f"[5/5] Inference finished: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
+    log(f"Raw output: {answer}")
+    log(f"Action label: {extract_action(answer)}")
 
 
 def run_llama_cpp() -> None:
     binary = shutil.which(os.getenv("LLAMA_BIN", "llama-cli"))
     if binary is None:
         raise SystemExit(
-            "llama-cli is not installed. Build/install llama.cpp first, "
+            "llama.cpp executable is not installed. Build/install llama.cpp first, "
             "then rerun with VLM_BACKEND=llama.cpp."
         )
 
@@ -118,18 +126,39 @@ def run_llama_cpp() -> None:
     if mmproj:
         command[1:1] = ["--mmproj", mmproj]
 
-    print(f"Backend: llama.cpp ({binary})")
+    log(f"[1/6] Backend: llama.cpp ({binary})")
+    log(f"[2/6] Image: {IMAGE_PATH}")
+    log(f"[3/6] Model: {model_ref}")
+    log(f"[4/6] Command: {shlex.join(command)}")
+    log("[5/6] Starting llama.cpp. Model loading and inference output follows...")
     inference_start = time.perf_counter()
-    result = subprocess.run(command, check=True, text=True, capture_output=True)
+    process = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    output_lines = []
+    assert process.stdout is not None
+    for line in process.stdout:
+        line = line.rstrip()
+        output_lines.append(line)
+        log(f"[llama.cpp] {line}")
+    return_code = process.wait()
+    if return_code != 0:
+        raise subprocess.CalledProcessError(return_code, command)
+
     elapsed = time.perf_counter() - inference_start
-    answer = result.stdout.strip()
-    print(f"Inference: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
-    print(f"Raw output: {answer}")
-    print(f"Action label: {extract_action(answer)}")
+    answer = "\n".join(output_lines).strip()
+    log(f"[6/6] llama.cpp finished: {elapsed:.2f}s ({1 / elapsed:.4f} Hz)")
+    log(f"Raw output: {answer}")
+    log(f"Action label: {extract_action(answer)}")
 
 
 if __name__ == "__main__":
     backend = os.getenv("VLM_BACKEND", "transformers").lower()
+    log(f"Starting test6.py (requested backend: {backend})")
     if backend in {"llama.cpp", "llama", "llama-cpp"}:
         run_llama_cpp()
     else:
