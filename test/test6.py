@@ -158,8 +158,15 @@ def run_llama_cpp() -> None:
 
 if __name__ == "__main__":
     backend = os.getenv("VLM_BACKEND", "transformers").lower()
-    log(f"Starting test6.py (requested backend: {backend})")
     if backend in {"llama.cpp", "llama", "llama-cpp"}:
+        log("=" * 60)
+        log("SELECTED BACKEND: llama.cpp")
+        log(f"VLM_BACKEND={backend}")
+        log("=" * 60)
         run_llama_cpp()
     else:
+        log("=" * 60)
+        log("SELECTED BACKEND: Transformers")
+        log(f"VLM_BACKEND={backend}")
+        log("=" * 60)
         run_transformers()
