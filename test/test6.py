@@ -13,14 +13,17 @@ import subprocess
 import time
 
 from PIL import Image
+from dotenv import load_dotenv
 import torch
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 MODEL_ID = "HuggingFaceTB/SmolVLM-256M-Instruct"
 IMAGE_PATH = Path(os.getenv(
     "VLM_IMAGE",
     Path(__file__).resolve().parent.parent / "test2.jpg",
 ))
-IMAGE_SIZE = (160, 120)
+IMAGE_SIZE = (80, 60)
 ACTION_LABELS = ("FOLLOW_PATH", "PASS_LEFT", "PASS_RIGHT", "WAIT", "STOP")
 
 PROMPT = """You are a local navigation assistant.
