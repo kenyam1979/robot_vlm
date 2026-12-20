@@ -1,0 +1,55 @@
+# VLM実験ジャーナル
+
+## 2026-12-06
+
+### 実施内容
+
+- `test.py` で `vikhyatk/moondream2` を使った画像質問応答を確認。
+- `test2.py` を作成し、`HuggingFaceTB/SmolVLM-256M-Instruct` に変更。
+- `transformers` 5系で削除された `AutoModelForVision2Seq` を `AutoModelForImageTextToText` に変更。
+- 推論時間をモデルロード、前処理、推論、全体に分けて計測。
+- CPUスレッド数を1、2、4で比較。
+- `optimum-quanto` によるINT8量子化を検証したが、推論時間が悪化したため不採用。
+- NVIDIAドライバの不一致を修復し、GeForce MX150をCUDAで利用可能にした。
+- `uv` でCUDA版PyTorchを導入し、GPU推論を確認。
+- `test.py` と `test2.py` を `test/` 配下へ移動。
+
+### 測定結果
+
+CPU推論（FP32、4スレッド）：約16.66秒
+
+GPU推論（MX150、FP16）：約29.53秒
+
+GPU推論（MX150、FP32）：約8.64秒
+
+定常状態でのGPU推論は約8.64秒で、今回の環境ではGPU FP32が最速だった。
+
+生成トークン数の比較は以下の通り。
+
+- `max_new_tokens=8`: 8.59秒
+- `max_new_tokens=12`: 8.46秒
+- `max_new_tokens=16`: 8.76秒
+
+生成トークン数を減らしても大きな差がなかったため、処理時間の大部分は画像エンコーダー側にあると判断した。
+
+### 検証したが採用しなかった案
+
+- `torch.compile` / 静的KVキャッシュ: MX150のCompute Capability 6.1がTriton GPUコンパイラの対象外で利用不可。
+- Quanto INT8量子化: 推論時間が約16.66秒から約20.17秒へ悪化。
+- 画像縮小: SmolVLMの画像処理で視覚トークン数が減らず、大きな高速化は確認できなかった。
+
+### 現在の構成
+
+- GPU: NVIDIA GeForce MX150、VRAM 2GB
+- CUDA: 12.4
+- PyTorch: 2.6.0+cu124
+- Transformers: 5.26.0
+- 推論デバイス: CUDAが利用可能ならGPU、利用できなければCPU
+- GPUのデータ型: FP32
+- CPUスレッド数: 4
+
+### 今後の候補
+
+- 同じ画像へ複数質問する場合、画像エンコード結果をキャッシュして再利用する。
+- `llama.cpp` のSmolVLM GGUF版（Q8_0）とCUDAバックエンドを比較する。
+- llama.cppを試す場合は、MX150向けにCompute Capability 6.1を指定してビルドする。
