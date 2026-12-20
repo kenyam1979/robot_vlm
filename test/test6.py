@@ -38,9 +38,14 @@ def log(message: str) -> None:
 
 def extract_action(text: str) -> str:
     normalized = text.upper().replace("-", "_")
+    matches = []
     for label in ACTION_LABELS:
-        if re.search(rf"\b{re.escape(label)}\b", normalized):
-            return label
+        matches.extend(
+            (match.start(), label)
+            for match in re.finditer(rf"\b{re.escape(label)}\b", normalized)
+        )
+    if matches:
+        return max(matches)[1]
     return text.strip()
 
 
@@ -120,7 +125,6 @@ def run_llama_cpp() -> None:
         "--image", str(IMAGE_PATH),
         "-p", PROMPT,
         "-n", "8",
-        "--no-display-prompt",
     ]
     mmproj = os.getenv("LLAMA_MMPROJ")
     if mmproj:
