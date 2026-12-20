@@ -6,6 +6,12 @@
 
 画像をVLMに解釈させ、ロボットの進行方向に関するアクションラベルを生成する。物体検出モデルへ置き換えず、VLMの画像理解を維持したまま推論速度を改善することを目標とした。
 
+### 実験環境
+
+- 2026-12-06: ThinkPad T480sでTransformers、CPU、NVIDIA GPUの比較を実施。
+- 2026-12-20: Raspberry Pi 5 + Ubuntu 26.10でllama.cppの実験を実施。
+- 両日の測定値は異なるハードウェア上の結果であり、単純な速度比較には注意が必要。
+
 ### 実験結果
 
 - `test.py`から`test7.py`まで、Moondream2、SmolVLM、llama.cpp版SmolVLM、SmolVLM2を検証。
@@ -20,6 +26,13 @@
 
 ## 2026-12-20（最新追記）
 
+### 実験環境
+
+- Raspberry Pi 5
+- Ubuntu 26.10
+- llama.cpp、`llama-mtmd-cli`
+- CPUスレッド数: 4
+
 ### 本日の総括
 
 - `test6.py`を基準に、llama.cppで`SmolVLM-256M-Instruct-Q8_0`を使用。
@@ -33,6 +46,13 @@
 以降の記録は新しい日付をこの位置に追加し、ジャーナルを新しい順に維持する。
 
 ## 2026-12-06
+
+### 実験環境
+
+- ThinkPad T480s
+- NVIDIA GeForce MX150、VRAM 2GB
+- CUDA 12.4
+- `uv`管理の仮想環境
 
 ### 実施内容
 
