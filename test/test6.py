@@ -18,11 +18,11 @@ import torch
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-MODEL_ID = "HuggingFaceTB/SmolVLM-256M-Instruct"
-IMAGE_PATH = Path(os.getenv(
-    "VLM_IMAGE",
-    Path(__file__).resolve().parent.parent / "test2.jpg",
-))
+MODEL_ID = os.getenv("VLM_MODEL_ID", "HuggingFaceTB/SmolVLM-256M-Instruct")
+DEFAULT_IMAGE_PATH = Path(__file__).resolve().parent.parent / "test2.jpg"
+IMAGE_PATH = Path(os.getenv("VLM_IMAGE", DEFAULT_IMAGE_PATH))
+if not IMAGE_PATH.is_file() and DEFAULT_IMAGE_PATH.is_file():
+    IMAGE_PATH = DEFAULT_IMAGE_PATH
 IMAGE_SIZE = (160, 120)
 ACTION_LABELS = ("FOLLOW_PATH", "PASS_LEFT", "PASS_RIGHT", "WAIT", "STOP")
 
@@ -122,13 +122,17 @@ def run_llama_cpp() -> None:
         "LLAMA_MODEL",
         "ggml-org/SmolVLM-256M-Instruct-GGUF:Q8_0",
     )
-    command = [
-        binary,
+    command = [binary]
+    # The standalone `llama` launcher requires the `cli` subcommand.
+    # Older llama.cpp builds expose llama-mtmd-cli directly.
+    if Path(binary).name == "llama":
+        command.append("cli")
+    command.extend([
         "-hf", model_ref,
         "--image", str(IMAGE_PATH),
         "-p", PROMPT,
         "-n", "8",
-    ]
+    ])
     mmproj = os.getenv("LLAMA_MMPROJ")
     if mmproj:
         if not Path(mmproj).is_file():
