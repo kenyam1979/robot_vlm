@@ -8,21 +8,22 @@
 
 ### 実験環境
 
-- 2026-12-06: ThinkPad T480sでTransformers、CPU、NVIDIA GPUの比較を実施。
-- 2026-12-20: Raspberry Pi 5 + Ubuntu 26.10でllama.cppの実験を実施。
-- 両日の測定値は異なるハードウェア上の結果であり、単純な速度比較には注意が必要。
+- 2026-12-06: ThinkPad T480sでTransformers/PyTorchとNVIDIA GPUを検証。
+- 2026-12-20: Raspberry Pi 5 + Ubuntu 26.10でllama.cppを検証。
+- 2026-12-26: ThinkPad T480sのGeForce MX150上でCUDA版llama.cppとllama-serverを検証。
+- 12/6と12/20と12/26は使用したPCと実行方式が異なるため、日付をまたいだ速度の単純比較は行わない。
 
 ### 実験結果
 
-- `test.py`から`test7.py`まで、Moondream2、SmolVLM、llama.cpp版SmolVLM、SmolVLM2を検証。
-- TransformersではNVIDIA GeForce MX150のFP32が最速で、約8.64秒。
-- llama.cppの`SmolVLM-256M-Instruct-Q8_0`は16.53秒、0.0605 Hz、結果は`PASS_RIGHT`。
-- 量子化mmprojを導入しても、主なボトルネックである画像エンコードは大きく短縮されなかった。
-- `SmolVLM2-256M-Video-Instruct-Q4_K_M`は44.35秒、0.0225 Hzで、元のSmolVLMより遅く、出力も不正だった。
+- 12/6のTransformers/PyTorch実験では、ThinkPad T480sのMX150によるSmolVLM FP32推論が約8.64秒で最速だった。
+- 12/20のRaspberry Pi 5実験では、llama.cpp版`SmolVLM-256M-Instruct-Q8_0`が16.53秒、0.0605 Hzだった。`SmolVLM2-256M-Video-Instruct-Q4_K_M`は44.35秒、0.0225 Hzで採用しなかった。
+- 12/26のThinkPad T480s実験では、CUDA版llama-serverでLFM2.5-VLを検証した。LFM2.5-VL Q8_0の単段推論が平均3.54秒、0.2824 Hzで、速度の最良結果だった。
+- LFM2.5-VL Q8_0を画像観測とアクション判定の二段階に分けた`test16_llama_server_two_stage.py`では、平均4.16秒、0.2407 Hz、3画像中3正解となった。速度と判定精度は別の評価結果として扱う。
+- モデル量子化だけでは画像エンコーダーの処理時間を大きく短縮できなかった。
 
 ### 現在の結論
 
-現在の推奨構成は、ThinkPad T480sのCUDA版llama.cpp上で`LFM2.5-VL-450M-GGUF:Q8_0`を常駐サーバー実行し、画像認識とアクション判定を二段階に分ける`test16_llama_server_two_stage.py`である。3枚の確認画像では正解率3/3、平均4.16秒、0.2407 Hzを得た。目標の0.25 Hzにはわずかに届かないため、次は画像差分による推論スキップ、観測結果のキャッシュ、必要時のみの再推論を検討する。
+現在の最有力モデルはLFM2.5-VL-450M Q8_0である。速度を優先する場合は単段のllama-server実装が平均3.54秒、0.2824 Hzで最良だった。今回の3画像での判定結果を優先する場合は、観測とアクションを分離した`test16_llama_server_two_stage.py`が3/3正解だったが、平均4.16秒、0.2407 Hzで目標の0.25 Hzをわずかに下回った。次は画像差分、観測キャッシュ、フレーム変化時だけの再推論を検討する。
 
 ## 2026-12-26（最新追記）
 
